@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101f29">
+  <meta name="app-version" content="19">
+  <meta name="description" content="Das Wetter in Düsseldorf als lebendige Großstadt. Mit stündlicher Temperatur, Niederschlag und einer Vorhersage für die nächsten sieben Tage.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Rheinwetter · Düsseldorf</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=19">
+  <link rel="manifest" href="manifest.webmanifest?v=19">
+  <link rel="stylesheet" href="style.css?v=19">
+  <script defer src="weather-core.js?v=19"></script>
+  <script defer src="city-world.js?v=19"></script>
+  <script defer src="city-renderer.js?v=19"></script>
+  <script defer src="city-procedural.js?v=19"></script>
+  <script defer src="city.js?v=19"></script>
+  <script defer src="app.js?v=19"></script>
+</head>
+<body class="night">
+  <div class="city-wrap"><canvas id="city" aria-label="Langsam weiterziehende, prozedurale Stadtlandschaft am Rhein mit Bahnhöfen, ICE, Regionalzügen, Güterzügen, Rangierbetrieb, Schiffen, Autos und Flughafen" role="img"></canvas></div>
+  <div class="scene-shade" aria-hidden="true"></div>
+  <main class="dashboard">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M4 25q8-7 16 0t16 0M4 33q8-7 16 0t16 0"/><circle cx="20" cy="12" r="6"/></svg></span><div><h1>Düsseldorf<span class="location-dot"></span></h1></div></div>
+      <div class="clock"><time id="clock">–:–</time><span id="date">Düsseldorf · Europe/Berlin</span></div>
+    </header>
+
+    <section class="hero" aria-labelledby="current-title">
+      <div class="current">
+        <div class="current-label" id="current-title"><span class="status-light"></span><span id="current-label">Wetter wird geladen</span></div>
+        <div class="current-main">
+          <div class="temperature"><span id="temperature">–</span><span class="degree">°</span></div>
+          <div class="current-description">
+            <div class="condition"><span id="condition-icon"></span><span id="condition">Wetter laden …</span></div>
+            <div class="today-range" id="high-low">Heute – / –</div><span id="feels" hidden></span>
+          </div>
+        </div>
+        <div class="current-stats">
+          <div><span class="stat-label">Heute Regen</span><strong id="current-prob">–<small> %</small></strong></div>
+          <div><span class="stat-label">Menge</span><strong id="current-mm">–<small> mm</small></strong></div>
+          <div><span class="stat-label">Wind</span><strong id="current-wind">–<small> km/h</small></strong></div>
+        </div>
+      </div>
+      <div class="city-caption" hidden><span class="tiny-dot"></span><span id="city-caption">Eine Stadt voller Leben. Dein Wetter.</span></div>
+      <div class="sun-times" hidden><span id="sunrise">↑ –:–</span><span class="sun-track"><i id="sun-position"></i></span><span id="sunset">↓ –:–</span></div>
+    </section>
+
+    <div class="forecast-grid">
+      <section class="hourly panel" aria-labelledby="hourly-title">
+        <div class="panel-heading"><div><h2 id="hourly-title">24 Stunden</h2></div><div class="segmented" role="group" aria-label="Zeitraum"><button id="next-tab" aria-pressed="true">24 h</button><button id="today-tab" aria-pressed="false">Heute</button></div></div>
+        <div class="chart-legend"><span><i class="line-key"></i>°C</span><span><i class="bar-key"></i>Regen mm/h</span><span id="rain-summary" class="rain-summary" title="Summe des Niederschlags im angezeigten Zeitraum">–</span></div>
+        <div class="chart-area" id="chart-area"><div class="loading-chart">Die Vorhersage kommt gleich …</div></div>
+        <div class="hour-inspector" id="hour-inspector"><span>Stunde antippen für Details</span></div>
+        <div class="hourly-foot"><button class="text-button" id="hours-button">Alle Stunden <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12 12 4M4 4h8v8"/></svg></button></div>
+      </section>
+
+      <section class="daily panel" aria-labelledby="daily-title">
+        <div class="panel-heading"><div><h2 id="daily-title">7 Tage</h2></div></div>
+        <div class="daily-head"><span>Tag</span><span>Min. – Max.</span><span title="Maximale stündliche Niederschlagswahrscheinlichkeit">Regen</span><span>mm</span></div>
+        <div id="daily-list" class="daily-list"><div class="loading-days">Vorhersage wird geladen …</div></div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="data-status"><span class="status-light" id="data-light"></span><span id="data-status" role="status" aria-live="polite">Wetterdaten werden abgerufen …</span><span class="build-version" id="app-version" data-version="19" title="Geladene App-Version">v19</span><button id="info-button" class="info-button" aria-label="Informationen zu Wetterdaten und Anzeige">i</button></div>
+      <div class="toolbar"><button id="scene-button" title="Wetter-Overlays ausblenden" aria-label="Wetter-Overlays ausblenden" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="refresh-button" title="Wetterdaten aktualisieren" aria-label="Wetterdaten aktualisieren"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg></button><button id="motion-button" title="Animation pausieren" aria-label="Animation pausieren" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="motion-path" d="M8 5v14M16 5v14"/></svg></button><button id="fullscreen-button" title="Vollbild einschalten" aria-label="Vollbild einschalten"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg></button></div>
+    </footer>
+    <div id="notice" class="notice" hidden role="status"></div>
+    <noscript>Bitte JavaScript aktivieren, damit Wetterdaten und Stadtansicht angezeigt werden können.</noscript>
+  </main>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <div class="modal-top"><h2 id="modal-title">Wetterdaten</h2><button id="close-modal" class="close-button" aria-label="Schließen">×</button></div>
+      <div id="modal-content"></div>
+    </section>
+  </div>
+</body>
+</html>
