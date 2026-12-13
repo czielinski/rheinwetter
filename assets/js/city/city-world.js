@@ -578,3 +578,4 @@
   }
   return {Mesh:Mesh,carModel:carModel,shuntState:shuntState,shunter:shunter,railPoint:railPoint,portalFront:portalFront,mix:mix,rgb:rgb,palette:palette,plan:PLAN,overlap:overlap,bridgeZ:bridgeZ,pathAt:pathAt,flightState:flightState,trainState:trainState,trainSpecs:TRAIN_SPECS,wing:WING,roadMarkings:roadMarkings,infoSign:infoSign,bridgeVehicleState:bridgeVehicleState,boatState:boatState,pedestrianState:pedestrianState,staticScene:staticScene,dynamicScene:dynamicScene,createMotion:createMotion,assets:{train:train,vehicle:vehicle,boat:boat,aircraft:aircraft,person:person,freightWagon:freightWagon,railPath:railPath,bufferStop:bufferStop,pointsDrive:pointsDrive,signText:signText,clockFace:clockFace}};
 }));
+

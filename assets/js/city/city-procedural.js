@@ -2,13 +2,13 @@
   'use strict';
   // An endless, deterministic corridor. All tiles share the same rail, road and
   // river boundaries. The seed varies parcels, never the transport connections.
-  var LENGTH=960,SPEED=12,TRACKS=[-110,-78,-142,-174],PERIOD=LENGTH*3,SEED=73129;
+  var LENGTH=960,SPEED=12,TRACKS=[-110,-78,-142,-174],PERIOD=LENGTH*6,SEED=73129;
   var MASTS=[-194,-48],YARD={main:-236,branch:-258,loop:-208,storage:-280};
   // Public streets stay outside this complete airfield, including its apron.
   var AIRPORT={x:36,y:-690,w:888,d:266};
   function mod(n,d){return (n%d+d)%d;}
   function random(seed){var n=seed|0;return function(){n=(Math.imul(n,1664525)+1013904223)|0;return (n>>>0)/4294967296;};}
-  function type(id){return ['station','yard','garden','station','city','airport','station','rural','industrial','station','garden','city','station','yard','rural','station','airport','industrial'][mod(id,18)];}
+  function type(id){if(mod(id,6)===0)return 'station';var kinds=['yard','garden','city','rural','industrial','garden','city','airport'];return kinds[Math.floor(random(Math.imul(id,374761393)^SEED)()*kinds.length)];}
   function roadNetwork(id,kind){
     var roads=[],west=136+mod(id*7,3)*52,east=752+mod(id*5,3)*46;
     function road(id,x,y,w,d,axis,through){roads.push({id:id,x:x,y:y,w:w,d:d,axis:axis,through:!!through});}
@@ -146,6 +146,7 @@
     if(wire){var last=W.railPoint(q,0);for(var n=1;n<=12;n++){var next=W.railPoint(q,n/12);m.beam([last.x,last.y,24.5],[next.x,next.y,24.5],.15,p.rail);last=next;}}
   }
   function station(m,p,id){
+    var variant=mod(Math.floor(id/6),3);
     var blue=W.mix('#143448','#27536b',p.light),brick=W.mix('#725248','#b77960',p.light);
     [{y:-101,d:14},{y:-66,d:16}].forEach(function(q,k){m.box(205,q.y,0,535,q.d,3.4,p.pavement);m.surface(206,q.y+1,533,.8,3.45,p.mark);m.surface(206,q.y+q.d-2,533,.8,3.45,p.mark);
       [260,520].forEach(function(x){[x+10,x+110].forEach(function(u){m.box(u,q.y+q.d/2,3.4,1,1,15,p.rail);});m.box(x,q.y+1,18.4,125,q.d-2,1.1,p.roof);m.surface(x+12,q.y+2,100,.9,18.35,p.lamp);});
@@ -153,12 +154,25 @@
       [282,542].forEach(function(x){bench(m,x,q.y+q.d/2-1,3.4,p);});
       for(var n=0;n<12;n++){var px=231+n*42;if(px>=645||[270,370,530,630].some(function(post){return Math.abs(px-post)<7;}))continue;W.assets.person(m,px,q.y+q.d/2+2,3.4,mod(n+id,5),0,p,p.wet);}
     });
+    if(variant===0){
     m.surface(260,-48,360,67,.4,p.pavement);m.box(330,-43,0,240,40,25,brick);m.box(328,-45,25,244,44,2,p.roof);
     m.box(401,-45,0,24,44,47,brick);m.box(400,-46,47,26,46,2,p.roof);W.assets.clockFace(m,413,-.6,37,p);
     for(var x=340;x<565;x+=25){if(x>395&&x<425)continue;m.box(x,-2.8,4,13,.4,14,p.glass);}
     m.box(438,-2.5,18.2,100,.7,5.6,blue);W.assets.signText(m,'RHEIN HBF',442,-1.7,22.9,.55,p.mark);
     [348,464,538].forEach(function(x){m.box(x,-25,27,17,10,3,p.glass);m.box(x-1,-26,30,19,12,1,p.roof);});
     m.box(430,-3,15.2,110,13,1.1,p.roof);[434,534].forEach(function(x){m.box(x,8,0,1.2,1.2,15.2,p.rail);});
+    }else{
+      // Same reserved footprint and platform access, distinct station architecture.
+      m.surface(260,-48,360,67,.4,p.pavement);
+      var modern=variant===1,bx=modern?345:380,bw=modern?220:150,bh=modern?18:22;
+      m.box(bx,-40,0,bw,36,bh,modern?p.glass:brick);
+      m.box(bx-3,-43,bh,bw+6,42,2,p.roof);
+      for(var wx=bx+8;wx<bx+bw-10;wx+=24)m.box(wx,-3.8,3,12,.5,12,p.glass);
+      m.box(bx+12,-3,15,85,1,5,blue);
+      W.assets.signText(m,modern?'RHEIN WEST':'RHEIN OST',bx+15,-1.8,19,.45,p.mark);
+      if(modern){for(var sx=bx;sx<=bx+bw;sx+=22)m.box(sx,-4,0,1.3,1.3,bh,p.rail);}
+      else{m.box(bx+50,-39,24,16,12,5,brick);}
+    }
     // Supported footbridge, above both pantographs and contact wires. Stairs
     // occupy reserved platform space, beyond the canopies and waiting passengers.
     m.surface(620,-48,120,80,.4,p.pavement);m.box(710,-101,31,10,109,2,p.roof);
@@ -397,3 +411,4 @@
   }
   return {create:create,plan:plan,chunk:chunk,service:service,shunt:shunt,flight:flight,airport:airport,station:station,shadowStyle:shadowStyle,shadowCasters:shadowCasters,bakeShadows:bakeShadows,assets:assets,length:LENGTH,speed:SPEED,tracks:TRACKS,railMasts:MASTS,yardTracks:YARD,period:PERIOD,cycle:CYCLE};
 }));
+

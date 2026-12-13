@@ -113,3 +113,4 @@
   }
   return {TZ:TZ,number:number,fmt:fmt,time:time,dateKey:dateKey,dayName:dayName,dateLabel:dateLabel,kind:kind,description:description,validate:validate,hours:hours,daily:daily,current:current,rainScale:rainScale,url:url};
 }));
+

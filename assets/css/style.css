@@ -69,3 +69,4 @@ body.day{--weather-glass:rgba(248,250,241,.68);--inset-glass:rgba(226,235,224,.7
 .rain-baseline{stroke:#a8e8fa;stroke-width:1.6}.rain-axis{fill:#b4edff;font-size:10px;font-weight:750}
 .rain-empty{fill:#c5e1e9;font-size:11px;font-weight:650}.rain-summary{margin-left:auto;color:#b4edff;white-space:nowrap;font-weight:750}
 .chart-legend{gap:12px}.bar-key{background:#6fd6f4;border-top-color:#b8f0ff}.line-key{background:#d8edae}
+

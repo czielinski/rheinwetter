@@ -5,7 +5,7 @@
   function clouds(camera,distance,w,h,partly,visit){
     var R=window.CityRenderer,v=R.view(w,h),rows=partly?2:4,spacing=1220;
     for(var row=0;row<rows;row++){
-      var y=-380+row*(partly?1120:610),base=row*397+distance;
+      var y=-380+row*(partly?1120:610),base=row*397-distance;
       for(var cell=Math.ceil((camera-base-1800)/spacing);cell*spacing+base<=camera+2800;cell++){
         var size=(130+((cell*7+row*11)%5+5)%5*11)*v.scale;
         var q=R.project(cell*spacing+base-camera,y,190+(row%2)*20,v);
@@ -56,7 +56,7 @@
     var wet=/rain|sleet|storm/.test(k),snow=k==='snow'||k==='sleet',area=Math.max(.8,Math.min(1.7,w*h/614400));
     var wind=Math.max(0,Math.min(60,this.wind||0)),drift=wet?65+wind*2:12+wind*.7;
     // Integrate wind so an hourly weather update cannot relocate all clouds.
-    this.cloudDistance+=Math.max(0,t-this.cloudFrame)*(2+wind*.12);this.cloudFrame=t;
+    this.cloudDistance+=Math.max(0,t-this.cloudFrame)*(8+wind*.5);this.cloudFrame=t;
     ctx.clearRect(0,0,w,h);
     // Atmosphere is drawn behind the dashboard, never over text or graphs.
     if(k==='clear'||k==='partly'){
@@ -115,3 +115,4 @@
   City.clouds=clouds;
   window.RheinCity=City;
 }());
+

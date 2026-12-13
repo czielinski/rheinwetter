@@ -177,3 +177,4 @@
   function create(canvas,software){if(!software){try{var gpu=new GPU(canvas);gpu.name='webgl';return gpu;}catch(e){canvas.setAttribute('data-renderer-fallback',e.message);}}var test=canvas.getContext('2d',{alpha:false});if(!test){var replacement=canvas.cloneNode(false);canvas.parentNode.replaceChild(replacement,canvas);canvas=replacement;}return new CPU(canvas);}
   return {create:create,project:project,view:view,raster:raster,bakeSprite:bakeSprite,blitSprite:blitSprite,bounds:bounds,screenBounds:screenBounds};
 }));
+

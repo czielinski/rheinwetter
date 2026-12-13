@@ -50,12 +50,12 @@ Bei Verbindungsproblemen können zuvor gespeicherte Vorhersagen angezeigt werden
 
 | Datei | Aufgabe |
 | --- | --- |
-| `index.html`, `style.css` | Oberfläche und Layout |
-| `app.js`, `weather-core.js` | Wetterdaten, Aufbereitung und Bedienung |
-| `city-procedural.js`, `city-world.js` | Prozedurale Landschaft und Weltmodell |
-| `city-renderer.js`, `city.js` | Darstellung und Szenensteuerung |
+| `index.html`, `assets/css/style.css` | Oberfläche und Layout |
+| `assets/js/app.js`, `assets/js/weather-core.js` | Wetterdaten, Aufbereitung und Bedienung |
+| `assets/js/city/city-procedural.js`, `assets/js/city/city-world.js` | Prozedurale Landschaft und Weltmodell |
+| `assets/js/city/city-renderer.js`, `assets/js/city/city.js` | Darstellung und Szenensteuerung |
 | `sw.js` | Service Worker und Cache |
-| `manifest.webmanifest`, `icon.svg` | Web-App-Metadaten und Symbol |
+| `manifest.webmanifest`, `assets/icons/icon.svg` | Web-App-Metadaten und Symbol |
 
 ## Mitwirken
 
@@ -70,3 +70,4 @@ Beispiel für die Namensnennung:
 > Rheinwetter von Christian Zielinski — https://github.com/czielinski/rheinwetter — lizenziert unter CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 Änderungen sind als solche kenntlich zu machen. Die Wetterdaten von Open-Meteo sind zusätzlich entsprechend ihrer eigenen Lizenz zu attribuieren.
+

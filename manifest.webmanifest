@@ -1,1 +1,2 @@
-{"name":"Rheinwetter · Düsseldorf","short_name":"Rheinwetter","start_url":"./","display":"standalone","background_color":"#101f29","theme_color":"#101f29","lang":"de","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"Rheinwetter · Düsseldorf","short_name":"Rheinwetter","start_url":"./","display":"standalone","background_color":"#101f29","theme_color":"#101f29","lang":"de","icons":[{"src":"assets/icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+

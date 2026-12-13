@@ -145,3 +145,4 @@
   // Cache the app shell for recoverable network interruptions on standalone hosting.
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v='+$('app-version').getAttribute('data-version'),{updateViaCache:'none'}).catch(function(){});
 }());
+
