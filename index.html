@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101f29">
-  <meta name="app-version" content="22">
+  <meta name="app-version" content="23">
   <meta name="description" content="Das Wetter in Düsseldorf als lebendige Großstadt. Mit stündlicher Temperatur, Niederschlag und einer Vorhersage für die nächsten sieben Tage.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Rheinwetter · Düsseldorf</title>
-  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg?v=22">
-  <link rel="manifest" href="manifest.webmanifest?v=22">
-  <link rel="stylesheet" href="assets/css/style.css?v=22">
-  <script defer src="assets/js/weather-core.js?v=22"></script>
-  <script defer src="assets/js/city/city-world.js?v=22"></script>
-  <script defer src="assets/js/city/city-renderer.js?v=22"></script>
-  <script defer src="assets/js/city/city-procedural.js?v=22"></script>
-  <script defer src="assets/js/city/city.js?v=22"></script>
-  <script defer src="assets/js/app.js?v=22"></script>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg?v=23">
+  <link rel="manifest" href="manifest.webmanifest?v=23">
+  <link rel="stylesheet" href="assets/css/style.css?v=23">
+  <script defer src="assets/js/weather-core.js?v=23"></script>
+  <script defer src="assets/js/city/city-world.js?v=23"></script>
+  <script defer src="assets/js/city/city-renderer.js?v=23"></script>
+  <script defer src="assets/js/city/city-procedural.js?v=23"></script>
+  <script defer src="assets/js/city/city.js?v=23"></script>
+  <script defer src="assets/js/app.js?v=23"></script>
 </head>
 <body class="night">
   <div class="city-wrap"><canvas id="city" aria-label="Langsam weiterziehende, prozedurale Stadtlandschaft am Rhein mit Bahnhöfen, ICE, Regionalzügen, Güterzügen, Rangierbetrieb, Schiffen, Autos und Flughafen" role="img"></canvas></div>
@@ -65,7 +65,7 @@
     </div>
 
     <footer class="footer">
-      <div class="data-status"><span class="status-light" id="data-light"></span><span id="data-status" role="status" aria-live="polite">Wetterdaten werden abgerufen …</span><span class="build-version" id="app-version" data-version="22" title="Geladene App-Version">v22</span><button id="info-button" class="info-button" aria-label="Informationen zu Wetterdaten und Anzeige">i</button></div>
+      <div class="data-status"><span class="status-light" id="data-light"></span><span id="data-status" role="status" aria-live="polite">Wetterdaten werden abgerufen …</span><span class="build-version" id="app-version" data-version="23" title="Geladene App-Version">v23</span><button id="info-button" class="info-button" aria-label="Informationen zu Wetterdaten und Anzeige">i</button></div>
       <div class="toolbar"><button id="scene-button" title="Wetter-Overlays ausblenden" aria-label="Wetter-Overlays ausblenden" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="refresh-button" title="Wetterdaten aktualisieren" aria-label="Wetterdaten aktualisieren"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg></button><button id="motion-button" title="Animation pausieren" aria-label="Animation pausieren" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="motion-path" d="M8 5v14M16 5v14"/></svg></button><button id="fullscreen-button" title="Vollbild einschalten" aria-label="Vollbild einschalten"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg></button></div>
     </footer>
     <div id="notice" class="notice" hidden role="status"></div>

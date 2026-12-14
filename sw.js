@@ -1,5 +1,5 @@
 'use strict';
-var VERSION='22';
+var VERSION='23';
 var CACHE='rheinwetter-shell-v'+VERSION;
 var FILES=['./','./index.html','./assets/css/style.css?v='+VERSION,'./assets/js/weather-core.js?v='+VERSION,'./assets/js/city/city-world.js?v='+VERSION,'./assets/js/city/city-renderer.js?v='+VERSION,'./assets/js/city/city-procedural.js?v='+VERSION,'./assets/js/city/city.js?v='+VERSION,'./assets/js/app.js?v='+VERSION,'./assets/icons/icon.svg?v='+VERSION,'./manifest.webmanifest?v='+VERSION];
 self.addEventListener('install',function(event){event.waitUntil(caches.open(CACHE).then(function(cache){return cache.addAll(FILES);}).then(function(){return self.skipWaiting();}));});

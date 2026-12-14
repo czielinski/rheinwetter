@@ -85,6 +85,19 @@
     return {id:id,x:id*LENGTH,kind:kind,theme:theme,buildings:buildings,trees:trees,shrubs:shrubs,hedges:hedges,lots:lots,access:access,parks:parks,details:details,crossovers:crossovers,roads:roads,airport:kind==='airport'?{x:AIRPORT.x,y:AIRPORT.y,w:AIRPORT.w,d:AIRPORT.d}:null,river:{x:0,y:220,w:LENGTH,d:130},tracks:TRACKS.slice(),platforms:kind==='station'?[{x:205,y:-101,w:535,d:14},{x:205,y:-66,w:535,d:16}]:[],yard:kind==='yard'?{x:35,y:-292,w:895,d:107}:null,yardLead:kind==='yard'?{x0:40,x1:240,y0:TRACKS[3],y1:YARD.main}:null,storageTrack:kind==='yard'?{x0:600,x1:740,y0:YARD.branch,y1:YARD.storage,end:900,wagons:[770,808,846]}:null,yardLoop:kind==='yard'?[{x0:270,x1:430,y0:YARD.main,y1:YARD.loop},{x0:690,x1:850,y0:YARD.loop,y1:YARD.main}]:null};
   }
   function tint(c,k){return c.map(function(x){return Math.min(1,x*k);});}
+  function roomLight(p,seed){
+    // Stable variation: rooms never flicker when a district is regenerated.
+    var colors=['#ffd08a','#ffe2ad','#f4b76d','#fff0ce'];
+    return W.emit(W.mix(colors[mod(seed,4)],p.glass,p.light),.95);
+  }
+  function lightPool(m,x,y,z,rx,ry,base,p,strength){
+    if(p.light>=.65)return;
+    var night=1-p.light/.65,ambient=tint(base,.42+.58*p.light);
+    // Six cached rings soften the edge without blur or a full-screen effect.
+    for(var ring=6;ring>=1;ring--){var f=ring/6,amount=strength*night*Math.pow(1-f*.94,1.5);
+      m.disc(x,y,z+(6-ring)*.002,rx*f,ry*f,W.emit(W.mix(ambient,'#ffc779',amount)));
+    }
+  }
   function building(m,b,p){
     if(b.facing===-1){var local={};Object.keys(b).forEach(function(k){local[k]=b[k];});local.x=local.y=0;local.facing=1;local.reverseView=true;m.at(b.x+b.w,b.y+b.d,0,Math.PI,1,function(g){building(g,local,p);});return;}
     var colors=b.theme==='oldtown'?['#e3cfb1','#b97661','#cda77c','#d6bdab','#b69a83']:b.architecture==='warehouse'?['#bcbdb5','#9a7661','#93a09b','#a6adb0','#93a7aa']:['#d9c6a5','#c4856b','#b5c8bc','#c9c8b3','#9bb9bd'],wall=W.mix(tint(W.rgb(colors[b.tone]),.49),colors[b.tone],p.light),x=b.x,y=b.y,w=b.w,d=b.d,h=b.h,fy=b.reverseView?y-.15:y+d+.15,sx=b.reverseView?x-.15:x+w+.15;
@@ -99,14 +112,14 @@
       for(var tooth=8;tooth<w-24;tooth+=34){m.poly([[x+tooth,y+5,h+2],[x+tooth+25,y+5,h+7],[x+tooth+25,y+d-5,h+7],[x+tooth,y+d-5,h+2]],p.roof);m.box(x+tooth+25,y+5,h+2,.4,d-10,5,p.glass);}
       m.box(x+w-13,y+8,h+2,5,5,14,p.rail);
     }else if(b.architecture==='office'){
-      for(var level=8;level<h-4;level+=12){m.box(x+3,fy,level,w-6,.25,7,p.glass);m.box(sx,y+3,level,.25,d-6,7,p.glass);}
+      for(var level=8;level<h-4;level+=12){m.box(x+3,fy,level,w-6,.25,7,level%24?roomLight(p,b.tone):p.glass);m.box(sx,y+3,level,.25,d-6,7,level%24?roomLight(p,b.tone+1):p.glass);}
       for(var a=8;a<w-5;a+=19)m.box(x+a,b.reverseView?y-.45:y+d+.5,6,1,.25,h-9,p.wall);
       m.box(x+w/2-5,y+d+.55,0,10,.3,9,p.glass);
     }else{
-      for(var z=8;z<h-3;z+=13){for(var a=7;a<w-6;a+=14)m.poly([[x+a,fy,z],[x+a+5,fy,z],[x+a+5,fy,z+6],[x+a,fy,z+6]],mod(a+z+b.tone,4)?p.window:p.glass);
-        for(var a=7;a<d-6;a+=15)m.poly([[sx,y+a,z],[sx,y+a+5,z],[sx,y+a+5,z+6],[sx,y+a,z+6]],p.window);}
+      for(var z=8;z<h-3;z+=13){for(var a=7;a<w-6;a+=14)m.poly([[x+a,fy,z],[x+a+5,fy,z],[x+a+5,fy,z+6],[x+a,fy,z+6]],mod(a+z+b.tone,5)?roomLight(p,a+z+b.tone):p.glass);
+        for(var a=7;a<d-6;a+=15)m.poly([[sx,y+a,z],[sx,y+a+5,z],[sx,y+a+5,z+6],[sx,y+a,z+6]],mod(a+z+b.tone,5)?roomLight(p,a+z+b.tone):p.glass);}
       m.box(x+w/2-3,y+d+.2,0,6,.3,9,p.glass);
-      if(b.variant===0){for(var shop=6;shop<w-12;shop+=18){m.box(x+shop,y+d+.22,1,13,.25,8,p.glass);m.box(x+shop-1,y+d,9.5,15,3.2,.7,shop%3?p.mark:W.mix('#754d43','#b96f55',p.light));}m.box(x+4,y+d+.3,11,w-8,.4,2.1,tint(wall,.65));}
+      if(b.variant===0){for(var shop=6;shop<w-12;shop+=18){m.box(x+shop,y+d+.22,1,13,.25,8,roomLight(p,shop+b.tone));lightPool(m,x+shop+6,y+d+2,-.025,8,1.8,p.pavement,p,.58);m.box(x+shop+6,y+d+.5,1,.45,.2,8,p.roof);m.box(x+shop-1,y+d,9.5,15,3.2,.7,shop%3?p.mark:W.mix('#754d43','#b96f55',p.light));}m.box(x+4,y+d+.3,11,w-8,.4,2.1,W.emit(W.mix('#e0a961',tint(wall,.65),p.light),.65));}
       if(b.variant===2&&h>40){for(var level=21;level<=34;level+=13){var bx=x+w*.32;m.box(bx,y+d,level,13,3.1,.7,p.pavement);m.beam([bx,y+d+3,level+3.8],[bx+13,y+d+3,level+3.8],.3,p.rail);[bx,bx+13].forEach(function(px){m.beam([px,y+d+3,level+.7],[px,y+d+3,level+3.8],.3,p.rail);m.beam([px,y+d,level+3.8],[px,y+d+3,level+3.8],.3,p.rail);});}}
       if(b.theme==='oldtown'){for(var z=17;z<h;z+=13)m.box(x-0.2,y+d+.35,z,w+.4,.3,.8,tint(wall,.7));m.box(x+3,y+d+.4,0,1.3,.3,h,p.wall);m.box(x+w-4,y+d+.4,0,1.3,.3,h,p.wall);}
     }
@@ -149,7 +162,7 @@
     var variant=mod(Math.floor(id/6),3);
     var blue=W.mix('#143448','#27536b',p.light),brick=W.mix('#725248','#b77960',p.light);
     [{y:-101,d:14},{y:-66,d:16}].forEach(function(q,k){m.box(205,q.y,0,535,q.d,3.4,p.pavement);m.surface(206,q.y+1,533,.8,3.45,p.mark);m.surface(206,q.y+q.d-2,533,.8,3.45,p.mark);
-      [260,520].forEach(function(x){[x+10,x+110].forEach(function(u){m.box(u,q.y+q.d/2,3.4,1,1,15,p.rail);});m.box(x,q.y+1,18.4,125,q.d-2,1.1,p.roof);m.surface(x+12,q.y+2,100,.9,18.35,p.lamp);});
+      [260,520].forEach(function(x){[x+10,x+110].forEach(function(u){m.box(u,q.y+q.d/2,3.4,1,1,15,p.rail);});m.box(x,q.y+1,18.4,125,q.d-2,1.1,p.roof);m.surface(x+12,q.y+2,100,.9,18.35,p.lamp);lightPool(m,x+62,q.y+q.d/2,3.43,58,(q.d-3)/2,p.pavement,p,.48);});
       [222,470,610].forEach(function(x){m.box(x,q.y+q.d/2,3.4,1,1,9,p.rail);m.box(x-10,q.y+q.d/2-.4,11.5,23,1.2,4.2,blue);W.assets.signText(m,k?'RE':'ICE',x-8,q.y+q.d/2+.85,15,.35,p.mark);});
       [282,542].forEach(function(x){bench(m,x,q.y+q.d/2-1,3.4,p);});
       for(var n=0;n<12;n++){var px=231+n*42;if(px>=645||[270,370,530,630].some(function(post){return Math.abs(px-post)<7;}))continue;W.assets.person(m,px,q.y+q.d/2+2,3.4,mod(n+id,5),0,p,p.wet);}
@@ -157,7 +170,7 @@
     if(variant===0){
     m.surface(260,-48,360,67,.4,p.pavement);m.box(330,-43,0,240,40,25,brick);m.box(328,-45,25,244,44,2,p.roof);
     m.box(401,-45,0,24,44,47,brick);m.box(400,-46,47,26,46,2,p.roof);W.assets.clockFace(m,413,-.6,37,p);
-    for(var x=340;x<565;x+=25){if(x>395&&x<425)continue;m.box(x,-2.8,4,13,.4,14,p.glass);}
+    for(var x=340;x<565;x+=25){if(x>395&&x<425)continue;m.box(x,-2.8,4,13,.4,14,p.interior);}
     m.box(438,-2.5,18.2,100,.7,5.6,blue);W.assets.signText(m,'RHEIN HBF',442,-1.7,22.9,.55,p.mark);
     [348,464,538].forEach(function(x){m.box(x,-25,27,17,10,3,p.glass);m.box(x-1,-26,30,19,12,1,p.roof);});
     m.box(430,-3,15.2,110,13,1.1,p.roof);[434,534].forEach(function(x){m.box(x,8,0,1.2,1.2,15.2,p.rail);});
@@ -167,12 +180,13 @@
       var modern=variant===1,bx=modern?345:380,bw=modern?220:150,bh=modern?18:22;
       m.box(bx,-40,0,bw,36,bh,modern?p.glass:brick);
       m.box(bx-3,-43,bh,bw+6,42,2,p.roof);
-      for(var wx=bx+8;wx<bx+bw-10;wx+=24)m.box(wx,-3.8,3,12,.5,12,p.glass);
+      for(var wx=bx+8;wx<bx+bw-10;wx+=24)m.box(wx,-3.8,3,12,.5,12,p.interior);
       m.box(bx+12,-3,15,85,1,5,blue);
       W.assets.signText(m,modern?'RHEIN WEST':'RHEIN OST',bx+15,-1.8,19,.45,p.mark);
       if(modern){for(var sx=bx;sx<=bx+bw;sx+=22)m.box(sx,-4,0,1.3,1.3,bh,p.rail);}
       else{m.box(bx+50,-39,24,16,12,5,brick);}
     }
+    [300,600,675].forEach(function(x){streetLamp(m,x,14,p);lightPool(m,x,10,.425,17,7,p.pavement,p,.4);});
     // Supported footbridge, above both pantographs and contact wires. Stairs
     // occupy reserved platform space, beyond the canopies and waiting passengers.
     m.surface(620,-48,120,80,.4,p.pavement);m.box(710,-101,31,10,109,2,p.roof);
@@ -242,10 +256,7 @@
   }
   function streetLamp(m,x,y,p){
     m.box(x-.5,y-.5,.2,1,1,17,p.rail);m.box(x-1.6,y-1,17.2,3.2,2,1.1,p.lamp);
-    if(p.light<.65){
-      // Small nested patches stay on the promenade/sidewalk and share scene depth.
-      for(var ring=3;ring>=1;ring--){var warm=W.mix(p.pavement,'#f4cb83',(.12+(3-ring)*.09)*(1-p.light));m.disc(x,y,.24+(3-ring)*.008,2.9+ring*1.6,1+ring*.45,W.emit(warm,.55));}
-    }
+    lightPool(m,x,y,.24,10,2.4,p.pavement,p,.55);
   }
   function streets(m,q,p){
     q.roads.forEach(function(r){m.surface(r.x-4,r.y-4,r.w+8,r.d+8,.1,p.pavement);});
