@@ -48,10 +48,8 @@
   };
   City.prototype.build=function(){this.p=this.world.palette(this.light,this.kind);this.travel=!!window.ProceduralCity;this.motion=this.travel?window.ProceduralCity.create(this.p):this.world.createMotion(this.p,this.kind);this.renderer.setScene(this.motion.staticMesh||new Float32Array(0),this.motion.models);};
   City.prototype.set=function(light,kind,wind){this.wind=typeof wind==='number'&&isFinite(wind)?wind:0;this.light=Math.max(0,Math.min(1,light));this.kind=kind;
-    // Composite only the landscape: UI and precipitation keep their contrast.
-    // No extra geometry, mesh uploads or per-frame pixel processing.
-    var brightness=.42+.58*this.light;
-    this.canvas.style.filter=this.light>=1?'none':'brightness('+brightness.toFixed(3)+')';
+    // Ambient dimming is baked into materials; lamps and windows stay luminous.
+    this.canvas.style.filter='none';
     var key=Math.round(light*20)+'-'+kind;if(key!==this.key){this.key=key;this.build();}this.draw();};
   City.prototype.pause=function(value){this.paused=value;this.last=0;this.pending=0;this.draw();};
   City.prototype.draw=function(){

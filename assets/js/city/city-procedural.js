@@ -240,10 +240,18 @@
     });
     for(var x=84;x<LENGTH;x+=240){bench(m,x,212,.2,p);m.box(x+19,212,.2,2.5,2.5,4,p.rail);bench(m,x+73,369,.2,p);}
   }
+  function streetLamp(m,x,y,p){
+    m.box(x-.5,y-.5,.2,1,1,17,p.rail);m.box(x-1.6,y-1,17.2,3.2,2,1.1,p.lamp);
+    if(p.light<.65){
+      // Small nested patches stay on the promenade/sidewalk and share scene depth.
+      for(var ring=3;ring>=1;ring--){var warm=W.mix(p.pavement,'#f4cb83',(.12+(3-ring)*.09)*(1-p.light));m.disc(x,y,.24+(3-ring)*.008,2.9+ring*1.6,1+ring*.45,W.emit(warm,.55));}
+    }
+  }
   function streets(m,q,p){
     q.roads.forEach(function(r){m.surface(r.x-4,r.y-4,r.w+8,r.d+8,.1,p.pavement);});
     q.roads.forEach(function(r){m.surface(r.x,r.y,r.w,r.d,.4,p.road);});
     q.roads.forEach(function(r){var horizontal=r.axis==='x',length=horizontal?r.w:r.d;for(var n=12;n<length-14;n+=32){var mark={x:horizontal?r.x+n:r.x+r.w/2-.4,y:horizontal?r.y+r.d/2-.4:r.y+n,w:horizontal?13:.8,d:horizontal?.8:13};if(!q.roads.some(function(other){return other.axis!==r.axis&&W.overlap(mark,other,7);}))m.surface(mark.x,mark.y,mark.w,mark.d,.46,p.mark);}});
+    q.roads.forEach(function(r){var horizontal=r.axis==='x',length=horizontal?r.w:r.d;for(var n=30;n<length-24;n+=110){var x=horizontal?r.x+n:r.x-2,y=horizontal?r.y-2:r.y+n;if(!q.roads.some(function(other){return other!==r&&W.overlap({x:x-6,y:y-3,w:12,d:6},other,3);}))m.at(x,y,0,horizontal?0:Math.PI/2,1,function(g){streetLamp(g,0,0,p);});}});
   }
   // Low-poly cast shadows are baked once into each district. Intersect them
   // with the actual ground faces, so paths, lane markings and platform tops
@@ -292,7 +300,7 @@
   }
   function bakeShadows(m,q,p){
     var receivers=[],grid={},v=m.v,style=shadowStyle(p),start=v.length;
-    for(var i=0;i<start;i+=18){var z=v[i+2];if(z>3.6||v[i+8]!==z||v[i+14]!==z)continue;
+    for(var i=0;i<start;i+=18){var z=v[i+2];if(m.emissions[i/6]||z>3.6||v[i+8]!==z||v[i+14]!==z)continue;
       var tri=[[v[i],v[i+1]],[v[i+6],v[i+7]],[v[i+12],v[i+13]]],area=(tri[1][0]-tri[0][0])*(tri[2][1]-tri[0][1])-(tri[1][1]-tri[0][1])*(tri[2][0]-tri[0][0]);if(Math.abs(area)<.001)continue;
       var r={tri:tri,z:z+.015,color:[v[i+3]*(1-style.strength),v[i+4]*(1-style.strength),v[i+5]*(1-style.strength)],seen:-1},id=receivers.length;receivers.push(r);
       for(var x=Math.floor(Math.min(v[i],v[i+6],v[i+12])/96);x<=Math.floor(Math.max(v[i],v[i+6],v[i+12])/96);x++)for(var y=Math.floor(Math.min(v[i+1],v[i+7],v[i+13])/96);y<=Math.floor(Math.max(v[i+1],v[i+7],v[i+13])/96);y++){var key=x+','+y;(grid[key]||(grid[key]=[])).push(id);}
@@ -324,8 +332,8 @@
     if(q.airport)airport(m,p,q.airport);
     q.parks.forEach(function(a){m.surface(a.x,a.y,a.w,a.d,0,p.grass);});
     details(m,q,p);q.buildings.forEach(function(b){building(m,b,p);});q.trees.forEach(function(t){tree(m,t.x,t.y,t.r,p,t.form,t.tone);});
-    for(var x=42;x<LENGTH;x+=120){[209,365].forEach(function(y){m.box(x,y,0,1,1,17,p.rail);m.box(x-1,y-1,17,4,2,1,p.lamp);});}
-    var shadows=bakeShadows(m,q,p);return {id:id,x:q.x,plan:q,mesh:new Float32Array(m.v),shadows:shadows};
+    for(var x=42;x<LENGTH;x+=120){[209,365].forEach(function(y){streetLamp(m,x,y,p);});}
+    var shadows=bakeShadows(m,q,p);return {id:id,x:q.x,plan:q,mesh:m.toArray(p.light),shadows:shadows};
   }
   // Repeated services have global trajectories. Loading/unloading a chunk never
   // resets a train or teleports a vehicle still inside the visible world.
@@ -375,7 +383,7 @@
       else if(id==='shunter'||id.indexOf('wagon')===0){color=p.ballast;width=6.7;z=-1.60;}
       if(color){for(var n=0;n<m.v.length;n+=6){x0=Math.min(x0,m.v[n]);x1=Math.max(x1,m.v[n]);}
         var c=tint(color,.73);m.poly([[x0,-width*.65,z],[x0+2,-width,z],[x1-2,-width,z],[x1,width*.15,z],[x1-2,width,z],[x0+2,width,z],[x0,width*.65,z]],c);
-      }models[id]=new Float32Array(m.v);
+      }models[id]=m.toArray(p.light);
     }
     for(var i=0;i<4;i++)model('car'+i,function(m){W.assets.vehicle(m,0,0,0,0,'car',i,p);});
     model('bus',function(m){W.assets.vehicle(m,0,0,0,0,'bus',0,p);});

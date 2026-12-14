@@ -2,9 +2,13 @@
   'use strict';
   function rgb(hex){var n=parseInt(hex.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
   function mix(a,b,t){if(typeof a==='string')a=rgb(a);if(typeof b==='string')b=rgb(b);return [a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t];}
-  function shade(c,k){return c.map(function(v){return Math.min(1,v*k);});}
-  function Mesh(){this.v=[];this.transform=null;}
-  Mesh.prototype.vertex=function(p,c){if(this.transform)p=this.transform(p);this.v.push(p[0],p[1],p[2],c[0],c[1],c[2]);};
+  function emit(c,strength){var color=c.slice();color.emission=strength===undefined?1:strength;return color;}
+  function shade(c,k){var color=c.map(function(v){return Math.min(1,v*k);});color.emission=c.emission||0;return color;}
+  function Mesh(){this.v=[];this.emissions=[];this.transform=null;}
+  // Bake ambient lighting once. Emissive materials bypass night dimming in
+  // both WebGL and the software renderer, with no extra rendering pass.
+  Mesh.prototype.toArray=function(light){var data=new Float32Array(this.v),ambient=.42+.58*Math.max(0,Math.min(1,light));for(var i=0;i<data.length;i+=6){var gain=ambient+(1-ambient)*(this.emissions[i/6]||0);data[i+3]*=gain;data[i+4]*=gain;data[i+5]*=gain;}return data;};
+  Mesh.prototype.vertex=function(p,c){if(this.transform)p=this.transform(p);this.v.push(p[0],p[1],p[2],c[0],c[1],c[2]);this.emissions.push(c.emission||0);};
   Mesh.prototype.poly=function(points,c){for(var i=1;i<points.length-1;i++){this.vertex(points[0],c);this.vertex(points[i],c);this.vertex(points[i+1],c);}};
   Mesh.prototype.surface=function(x,y,w,d,z,c){this.poly([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],c);};
   Mesh.prototype.box=function(x,y,z,w,d,h,c){var X=x+w,Y=y+d,Z=z+h,vx=1,vy=1,fixed=this.fixedView;
@@ -20,7 +24,7 @@
   Mesh.prototype.cylinder=function(x,y,z,r,h,c,n){n=n||10;var top=[];for(var i=0;i<n;i++){var a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,p=[x+r*Math.cos(a),y+r*Math.sin(a)],q=[x+r*Math.cos(b),y+r*Math.sin(b)];this.poly([[p[0],p[1],z],[q[0],q[1],z],[q[0],q[1],z+h],[p[0],p[1],z+h]],shade(c,.78+.18*Math.cos(a-1)));top.push([p[0],p[1],z+h]);}this.poly(top,shade(c,1.1));};
   Mesh.prototype.beam=function(a,b,r,c){var dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz),u;if(len<.001)return;u=Math.abs(dz/len)<.95?[-dy,dx,0]:[1,0,0];var ul=Math.sqrt(u[0]*u[0]+u[1]*u[1]+u[2]*u[2]);u=u.map(function(q){return q*r/ul;});var v=[(dy*u[2]-dz*u[1])/len,(dz*u[0]-dx*u[2])/len,(dx*u[1]-dy*u[0])/len],p=[],q=[];for(var i=0;i<4;i++){var co=Math.cos(i*Math.PI/2),si=Math.sin(i*Math.PI/2),off=u.map(function(z,k){return z*co+v[k]*si;});p.push(a.map(function(z,k){return z+off[k];}));q.push(b.map(function(z,k){return z+off[k];}));}for(var j=0;j<4;j++)this.poly([p[j],p[(j+1)%4],q[(j+1)%4],q[j]],shade(c,j%2?.8:1));this.poly(q,c);};
   Mesh.prototype.at=function(x,y,z,angle,scale,fn){var old=this.transform,co=Math.cos(angle),si=Math.sin(angle);scale=scale||1;this.transform=function(p){var q=[x+scale*(p[0]*co-p[1]*si),y+scale*(p[0]*si+p[1]*co),z+p[2]*scale];return old?old(q):q;};fn(this);this.transform=old;};
-  function palette(l,kind){var p={ground:mix('#233c3e','#bdc9b1',l),road:mix('#263c48','#899d9e',l),pavement:mix('#536969','#d4d9c5',l),mark:mix('#9ba99b','#eee9d4',l),grass:mix('#294b45',kind==='snow'?'#dce6d8':'#a7bf8d',l),water:mix('#1b4656','#6ab4bf',l),wave:mix('#376c79','#9bd5d3',l),wall:mix('#71878c','#dbdac8',l),glass:mix('#456975','#79a7b4',l),roof:mix('#405861',kind==='snow'?'#edf2e6':'#96ada5',l),tree:mix('#3e6454',kind==='snow'?'#c6dbca':'#79a772',l),trunk:mix('#6d6757','#9a876a',l),window:mix('#efc787','#6e969f',l),lamp:mix('#ffdb99','#eee8c9',l),rail:mix('#6d7f83','#bac6c1',l),ballast:mix('#354b50','#9eaea7',l),shadow:mix('#31494c','#acbba8',l),light:l,snow:kind==='snow',wet:/rain|sleet|storm/.test(kind)};if(p.wet){p.road=mix(p.road,'#34576a',.28);p.ground=mix(p.ground,'#5d7e89',.15);p.water=mix(p.water,'#315c70',.3);p.wave=mix(p.water,'#b6dae7',.62);}if(kind==='snow'){p.grass=mix('#7b9ba4','#e8eee2',l);p.ground=mix('#658590','#dce6dc',l);p.roof=mix('#acc5cb','#eff5e9',l);p.tree=mix('#9bbec0','#d9e8d8',l);p.pavement=mix('#8ea7ae','#e1e8dd',l);}if(kind==='storm'){p.ground=shade(p.ground,.83);p.water=shade(p.water,.83);}p.kind=kind;return p;}
+  function palette(l,kind){var p={ground:mix('#233c3e','#bdc9b1',l),road:mix('#263c48','#899d9e',l),pavement:mix('#536969','#d4d9c5',l),mark:mix('#9ba99b','#eee9d4',l),grass:mix('#294b45',kind==='snow'?'#dce6d8':'#a7bf8d',l),water:mix('#1b4656','#6ab4bf',l),wave:mix('#376c79','#9bd5d3',l),wall:mix('#71878c','#dbdac8',l),glass:mix('#456975','#79a7b4',l),roof:mix('#405861',kind==='snow'?'#edf2e6':'#96ada5',l),tree:mix('#3e6454',kind==='snow'?'#c6dbca':'#79a772',l),trunk:mix('#6d6757','#9a876a',l),window:mix('#efc787','#6e969f',l),lamp:mix('#ffdb99','#eee8c9',l),rail:mix('#6d7f83','#bac6c1',l),ballast:mix('#354b50','#9eaea7',l),shadow:mix('#31494c','#acbba8',l),light:l,snow:kind==='snow',wet:/rain|sleet|storm/.test(kind)};if(p.wet){p.road=mix(p.road,'#34576a',.28);p.ground=mix(p.ground,'#5d7e89',.15);p.water=mix(p.water,'#315c70',.3);p.wave=mix(p.water,'#b6dae7',.62);}if(kind==='snow'){p.grass=mix('#7b9ba4','#e8eee2',l);p.ground=mix('#658590','#dce6dc',l);p.roof=mix('#acc5cb','#eff5e9',l);p.tree=mix('#9bbec0','#d9e8d8',l);p.pavement=mix('#8ea7ae','#e1e8dd',l);}if(kind==='storm'){p.ground=shade(p.ground,.83);p.water=shade(p.water,.83);}p.window=emit(p.window);p.lamp=emit(p.lamp);p.interior=emit(mix('#ffdd9e','#79a7b4',l),.9);p.tail=emit(rgb('#ff4939'));p.kind=kind;return p;}
   function overlap(a,b,pad){pad=pad||0;return a.x-pad<b.x+b.w&&a.x+a.w+pad>b.x&&a.y-pad<b.y+b.d&&a.y+a.d+pad>b.y;}
   function layout(){
     var buildings=[],roads=[],parks=[],paths=[],trees=[],yard={x:350,y:-180,w:550,d:122};
@@ -309,7 +313,7 @@
     PLAN.parks.forEach(function(q){m.surface(q.x,q.y,q.w,q.d,.4,p.grass);});PLAN.paths.forEach(function(q){m.surface(q.x,q.y,q.w,q.d,.7,p.pavement);});
     airport(m,p);station(m,p);PLAN.buildings.forEach(function(b){building(m,b,p);});PLAN.trees.forEach(function(t){tree(m,t.x,t.y,t.size,p);});tower(m,p);bridge(m,p);
     for(var x=-1800;x<1800;x+=90){if(x>550&&x<630)continue;lamp(m,x,194,.8,p);lamp(m,x,347,.8,p);m.box(x+18,342,.8,12,3,3,p.trunk);}
-    return new Float32Array(m.v);
+    return m.toArray(p.light);
   }
   function pathAt(points,distance){var lengths=[],total=0;for(var i=1;i<points.length;i++){var a=points[i-1],b=points[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);lengths.push(d);total+=d;}var dist=Math.max(0,Math.min(distance,total));for(var j=0;j<lengths.length;j++){if(dist<=lengths[j]||j===lengths.length-1){var f=lengths[j]?dist/lengths[j]:0;return {x:points[j][0]+(points[j+1][0]-points[j][0])*f,y:points[j][1]+(points[j+1][1]-points[j][1])*f,heading:Math.atan2(points[j+1][1]-points[j][1],points[j+1][0]-points[j][0]),length:total};}dist-=lengths[j];}}
   var TAXI_OUT=[[-105,-394],[-105,-455],[-210,-455],[-210,-510]],TAXI_IN=[[-210,-510],[-210,-455],[-105,-455],[-105,-394]];
@@ -349,7 +353,7 @@
         outer.push([A[0],side*2.95,A[1]]);hub.push([x+Math.cos(a)*.48,side*2.98,1.1+Math.sin(a)*.48]);
       }g.poly(outer,tyre);g.poly(hub,rim);
     });});
-    [-1,1].forEach(function(side){g.box(6.32,side*1.35-.45,1.6,.1,.9,.48,p.lamp);g.box(-6.43,side*1.35-.45,1.5,.1,.9,.5,rgb('#cf6655'));});
+    [-1,1].forEach(function(side){g.box(6.32,side*1.35-.45,1.6,.1,.9,.48,p.lamp);g.box(-6.43,side*1.35-.45,1.5,.1,.9,.5,p.tail);});
     g.box(6.36,-.65,1.15,.09,1.3,.38,p.mark);g.box(-6.45,-.65,1.15,.09,1.3,.38,p.mark);
   }
   function vehicle(m,x,y,z,angle,type,index,p,grade){m.at(x,y,z+.6,angle,1,function(g){
@@ -357,7 +361,7 @@
     if(type==='car'){carModel(g,index,p);return;}
     var len=type==='tram'?38:26,h=7,c=mix(['#98b6b9','#c79b85','#d3cbaa','#95b0a5'][index%4],['#d3ded9','#dca27d','#e2d6ab','#a9c7bb'][index%4],p.light);
     g.box(-len/2,-3,1,len,6,h,c);g.box(-len/2+2,-2.5,h+1,len-5,5,1.1,c);
-    for(var xx=-len/2+3;xx<len/2-2;xx+=7){g.box(xx,-3.2,3,4,.4,3,p.glass);g.box(xx,2.8,3,4,.4,3,p.glass);}
+    for(var xx=-len/2+3;xx<len/2-2;xx+=7){g.box(xx,-3.2,3,4,.4,3,p.interior);g.box(xx,2.8,3,4,.4,3,p.interior);}
     [-1,1].forEach(function(side){g.box(-len/2+2,side*3-.6,0,3,1.2,2,rgb('#23363f'));g.box(len/2-5,side*3-.6,0,3,1.2,2,rgb('#23363f'));});
     g.box(len/2+.1,-2.5,2,.4,1,1.3,p.lamp);g.box(len/2+.1,1.5,2,.4,1,1.3,p.lamp);
   });}
@@ -388,10 +392,10 @@
     for(var i=0;i<section.length;i++){var a=section[i],b=section[(i+1)%section.length];g.poly([[start,a[0],a[1]],[end,a[0],a[1]],[end,b[0],b[1]],[start,b[0],b[1]]],shade(color,i===2?1.08:i<2?.8:.96));}
     [start,end].forEach(function(x){g.poly(section.map(function(q){return [x,q[0],q[1]];}),shade(color,.8));});
   }
-  function trainLights(g,x,width,z,tail,p){var color=tail?rgb('#f46a59'):p.lamp;[-1,1].forEach(function(s){g.box(x,s*width-.5,z,.35,1,.65,color);});if(!tail)g.box(x-.9,-.4,z+2.6,.35,.8,.65,p.lamp);}
+  function trainLights(g,x,width,z,tail,p){var color=tail?p.tail:p.lamp;[-1,1].forEach(function(s){g.box(x,s*width-.5,z,.35,1,.65,color);});if(!tail)g.box(x-.9,-.4,z+2.6,.35,.8,.65,p.lamp);}
   function gangway(g,x,p){g.box(x,-2.7,3,2.2,5.4,5.5,shade(p.rail,.42));}
   function carriageWindows(g,start,end,levels,p){
-    [-1,1].forEach(function(side){levels.forEach(function(z){for(var x=start;x<end;x+=5.1)g.box(x,side*4-.08,z,3.7,.16,2.25,p.glass);});});
+    [-1,1].forEach(function(side){levels.forEach(function(z){for(var x=start;x<end;x+=5.1)g.box(x,side*4-.08,z,3.7,.16,2.25,p.interior);});});
   }
   function coachDoors(g,x,p,opened,side,red,height){
     [-1,1].forEach(function(s){var y=s*4-.09,open=opened&&s===side;
@@ -518,13 +522,13 @@
     signals(m,t,p);
     for(var onPlatform=0;onPlatform<34;onPlatform++){var waiting=pedestrianState(t,onPlatform,'platform');person(m,waiting.x,waiting.y,waiting.z,onPlatform+250,t*.15,p,wet);}
     var f=flightState(t);if(f.phase!=='away')aircraft(m,f.x,f.y,f.z,f.heading,.92,p);
-    return new Float32Array(m.v);
+    return m.toArray(p.light);
   }
   // Build geometry once per light/weather palette. Animation changes only poses.
   // The original mesh API remains available for geometric regression tests.
   function createMotion(p,kind){
     var models={},instances=[],wet=/rain|sleet|storm/.test(kind),extra=new Mesh();
-    function model(id,draw){var m=new Mesh();draw(m);models[id]=new Float32Array(m.v);}
+    function model(id,draw){var m=new Mesh();draw(m);models[id]=m.toArray(p.light);}
     function actor(id,group,index){var a={model:id,group:group,index:index,x:0,y:0,z:0,angle:0,grade:0,visible:true};instances.push(a);return a;}
     for(var color=0;color<4;color++){
       model('car'+color,function(m){vehicle(m,0,0,0,0,'car',color,p);});
@@ -558,7 +562,7 @@
     actor('yard-points0','points',0);
     for(var sh=0;sh<3;sh++)actor(sh?'shunt-wagon'+sh:'shunter','shunt',sh);
     actor('plane-ground','plane',0);
-    var city=staticScene(p),staticMesh=new Float32Array(city.length+extra.v.length);staticMesh.set(city);staticMesh.set(extra.v,city.length);
+    var city=staticScene(p),staticMesh=new Float32Array(city.length+extra.v.length);staticMesh.set(city);staticMesh.set(extra.toArray(p.light),city.length);
     function update(t){
       for(var i=0;i<instances.length;i++){
         var a=instances[i],f;
@@ -576,6 +580,6 @@
     }
     update(0);return {models:models,staticMesh:staticMesh,instances:instances,update:update};
   }
-  return {Mesh:Mesh,carModel:carModel,shuntState:shuntState,shunter:shunter,railPoint:railPoint,portalFront:portalFront,mix:mix,rgb:rgb,palette:palette,plan:PLAN,overlap:overlap,bridgeZ:bridgeZ,pathAt:pathAt,flightState:flightState,trainState:trainState,trainSpecs:TRAIN_SPECS,wing:WING,roadMarkings:roadMarkings,infoSign:infoSign,bridgeVehicleState:bridgeVehicleState,boatState:boatState,pedestrianState:pedestrianState,staticScene:staticScene,dynamicScene:dynamicScene,createMotion:createMotion,assets:{train:train,vehicle:vehicle,boat:boat,aircraft:aircraft,person:person,freightWagon:freightWagon,railPath:railPath,bufferStop:bufferStop,pointsDrive:pointsDrive,signText:signText,clockFace:clockFace}};
+  return {Mesh:Mesh,emit:emit,carModel:carModel,shuntState:shuntState,shunter:shunter,railPoint:railPoint,portalFront:portalFront,mix:mix,rgb:rgb,palette:palette,plan:PLAN,overlap:overlap,bridgeZ:bridgeZ,pathAt:pathAt,flightState:flightState,trainState:trainState,trainSpecs:TRAIN_SPECS,wing:WING,roadMarkings:roadMarkings,infoSign:infoSign,bridgeVehicleState:bridgeVehicleState,boatState:boatState,pedestrianState:pedestrianState,staticScene:staticScene,dynamicScene:dynamicScene,createMotion:createMotion,assets:{train:train,vehicle:vehicle,boat:boat,aircraft:aircraft,person:person,freightWagon:freightWagon,railPath:railPath,bufferStop:bufferStop,pointsDrive:pointsDrive,signText:signText,clockFace:clockFace}};
 }));
 
